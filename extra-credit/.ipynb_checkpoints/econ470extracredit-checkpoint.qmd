@@ -1,0 +1,67 @@
+---
+title: "Homework 2 (Extra Credit)"
+subtitle: "Research Methods, Spring 2026"
+author: "Claire Hamilton"
+format:
+  pdf:
+    output-file: "ClaireHamiltonHwk2EC"
+    output-ext:  "pdf"
+    header-includes:
+      - \usepackage{float}
+      - \floatplacement{table}{H}
+---
+
+```{r}
+#| include: false
+
+# Load packages
+
+if (!require("pacman")) install.packages("pacman")
+pacman::p_load(tidyverse, ggplot2, dplyr, lubridate, stringr, readxl, data.table, gdata, scales, kableExtra, modelsummary)
+
+# Check data
+
+ma.full <- read_csv( "../data/output/ma-full.csv", show_col_types = FALSE)
+
+# Remove SNPs and 800-series plans
+
+ma.full <- ma.full %>%
+  filter(
+    snp == "No",
+    (as.numeric(planid) < 800 | as.numeric(planid) >= 900)
+  )
+
+# Define function
+
+f <- function(x) {
+  r <- quantile(x, probs = c(0.10, 0.25, 0.5, 0.75, 0.90))
+  names(r) <- c("ymin","lower","middle","upper","ymax")
+  r}
+```
+
+\newpage
+
+# Summarize the data {.unnumbered}
+
+\noindent 1. Remove all SNPs, 800-series plans, and prescription drug only plans (i.e., plans that do not offer Part C benefits). Provide a box and whisker plot showing the distribution of plan counts by county over time. Do you think that the number of plans is sufficient, too few, or too many?
+
+
+```{r}
+#| echo: false
+#| warning: false
+#| label: fig-final-plan
+#| fig-cap: "Plan Counts by County over Time"
+
+ma.full %>% 
+  group_by(fips, year) %>% 
+  select(fips, year) %>% summarize(plan_count=n()) %>%
+  ggplot(aes(x=as.factor(year),y=plan_count)) + 
+  stat_summary(fun.data=f, geom="boxplot") +
+  labs(
+    x="Year",
+    y="Number of Plans"
+  ) + scale_y_continuous(labels=comma) +
+  theme_bw()
+```
+
+
